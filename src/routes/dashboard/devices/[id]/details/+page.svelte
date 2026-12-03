@@ -287,6 +287,8 @@
 						onblur={(e) => {
 							// Click-outside cancels. If focus moves to an action button
 							// (Save / Cancel), skip the cancel so the click handler runs.
+							// Safari and Firefox on macOS don't focus a clicked button, so
+							// the buttons also keep focus here with preventDefault on mousedown.
 							const next = e.relatedTarget as HTMLElement | null;
 							if (next && next.closest('[data-rename-action]')) return;
 							cancelRename();
@@ -307,6 +309,7 @@
 					<button
 						type="button"
 						data-rename-action
+						onmousedown={(e) => e.preventDefault()}
 						class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary text-white transition-all duration-100 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.9] active:bg-primary/80 disabled:opacity-50"
 						onclick={() => void commitRename()}
 						aria-label="Save alias"
@@ -317,6 +320,7 @@
 					<button
 						type="button"
 						data-rename-action
+						onmousedown={(e) => e.preventDefault()}
 						class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[var(--sl-border)] text-[var(--sl-text-2)] transition-all duration-100 hover:bg-[var(--sl-bg-elevated)] hover:text-[var(--sl-text-1)] focus-visible:outline-2 focus-visible:outline-primary active:scale-[0.9] active:bg-[var(--sl-bg-subtle)]"
 						onclick={cancelRename}
 						aria-label="Cancel rename"
