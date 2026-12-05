@@ -372,22 +372,36 @@
 			const stateObj = states.find((s) => s.ref === selectedState);
 
 			const paramsToSet = [
-				{ key: 'OsmLocationName', value: selectedCountry },
-				{ key: 'OsmLocationTitle', value: countryObj?.display_name || selectedCountry },
-				{ key: 'OsmLocal', value: '1' },
-				{ key: 'OsmDbUpdatesCheck', value: '1' }
+				{ key: 'OsmLocationName', value: selectedCountry, type: 'String' },
+				{
+					key: 'OsmLocationTitle',
+					value: countryObj?.display_name || selectedCountry,
+					type: 'String'
+				},
+				{ key: 'OsmLocal', value: '1', type: 'Bool' },
+				{ key: 'OsmDbUpdatesCheck', value: '1', type: 'Bool' }
 			];
 
 			if (selectedCountry === 'US' && stateObj) {
 				paramsToSet.push(
-					{ key: 'OsmStateName', value: selectedState },
-					{ key: 'OsmStateTitle', value: stateObj.display_name }
+					{ key: 'OsmStateName', value: selectedState, type: 'String' },
+					{ key: 'OsmStateTitle', value: stateObj.display_name, type: 'String' }
 				);
 			} else {
-				paramsToSet.push({ key: 'OsmStateName', value: '' }, { key: 'OsmStateTitle', value: '' });
+				paramsToSet.push(
+					{ key: 'OsmStateName', value: '', type: 'String' },
+					{ key: 'OsmStateTitle', value: '', type: 'String' }
+				);
 			}
 
-			await setDeviceParams(deviceState.selectedDeviceId, paramsToSet, token);
+			// We use encodeParamValue to ensure it matches what the device expects
+			const encodedParams = paramsToSet.map(({ key, value, type }) => ({
+				key,
+				value: String(encodeParamValue({ key, value, type })),
+				is_compressed: false
+			}));
+
+			await setDeviceParams(deviceState.selectedDeviceId, encodedParams, token);
 			toast.success('Download started on device');
 		} catch (e) {
 			console.error('Failed to start download', e);
@@ -407,7 +421,13 @@
 		try {
 			await setDeviceParams(
 				deviceState.selectedDeviceId,
-				[{ key: 'OsmDbUpdatesCheck', value: '1' }],
+				[
+					{
+						key: 'OsmDbUpdatesCheck',
+						value: encodeParamValue({ key: 'OsmDbUpdatesCheck', value: '1', type: 'Bool' }),
+						is_compressed: false
+					}
+				],
 				token
 			);
 			toast.success('Update initiated on device');
