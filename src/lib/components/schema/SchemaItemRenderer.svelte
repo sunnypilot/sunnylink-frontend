@@ -177,6 +177,21 @@
 
 	let isLoading = $derived(loadingValues && currentValue === undefined);
 	let isFloat = $derived(item.step !== undefined && item.step < 1);
+
+	// An existing device value can be finer than the schema step. Keep that
+	// offset when pressing +/- and still round away binary addition noise.
+	function fractionDigits(value: unknown): number {
+		if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+		// Ignore binary tails such as 0.15000000000000002 for presentation only.
+		const decimal = Number(value.toPrecision(15));
+		const [mantissa = '', exponent = '0'] = String(decimal).split('e');
+		return (mantissa.split('.')[1]?.length ?? 0) - Number(exponent);
+	}
+
+	// Keep the usual two decimal places, within toFixed's supported range.
+	let displayPrecision = $derived(
+		Math.min(100, Math.max(2, ...[item.min, item.max, item.step, displayValue].map(fractionDigits)))
+	);
 	let isOn = $derived(displayValue === true || displayValue === 1 || displayValue === '1');
 
 	let resolvedUnit = $derived.by(() => {
@@ -284,7 +299,7 @@
 
 	function formatDisplay(val: unknown): string {
 		if (val === undefined || val === null) return '-';
-		if (isFloat && typeof val === 'number') return val.toFixed(2);
+		if (isFloat && typeof val === 'number') return val.toFixed(displayPrecision);
 		return String(val);
 	}
 
@@ -836,7 +851,7 @@
 				{:else}
 					<div class="flex w-full flex-col gap-2">
 						<div class="flex items-center justify-between text-xs text-[var(--sl-text-3)]">
-							<span>{isFloat ? Number(item.min).toFixed(2) : item.min}</span>
+							<span>{formatDisplay(item.min)}</span>
 							<span
 								class="text-sm font-semibold tabular-nums transition-colors"
 								class:text-primary={sliderPreview === null}
@@ -849,7 +864,7 @@
 										>{resolvedUnit}</span
 									>{/if}
 							</span>
-							<span>{isFloat ? Number(item.max).toFixed(2) : item.max}</span>
+							<span>{formatDisplay(item.max)}</span>
 						</div>
 						<div
 							class="flex items-center gap-2 transition-opacity duration-200"
@@ -864,7 +879,7 @@
 									const current =
 										displayValue !== undefined ? Number(displayValue) : Number(item.min);
 									const nv = Math.max(item.min!, current - (item.step || 1));
-									handleChange(isFloat ? parseFloat(nv.toFixed(2)) : nv);
+									handleChange(isFloat ? parseFloat(nv.toFixed(displayPrecision)) : nv);
 								}}
 							>
 								<svg
@@ -923,7 +938,7 @@
 									const current =
 										displayValue !== undefined ? Number(displayValue) : Number(item.min);
 									const nv = Math.min(item.max!, current + (item.step || 1));
-									handleChange(isFloat ? parseFloat(nv.toFixed(2)) : nv);
+									handleChange(isFloat ? parseFloat(nv.toFixed(displayPrecision)) : nv);
 								}}
 							>
 								<svg
