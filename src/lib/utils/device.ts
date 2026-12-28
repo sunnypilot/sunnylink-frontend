@@ -28,7 +28,8 @@ export function decodeParamValue(param: DeviceParam): unknown {
 			case 'Int':
 				return parseInt(decodedString, 10);
 			case 'Float':
-				return parseFloat(parseFloat(decodedString).toFixed(2));
+				// Keep the device value intact. Each control formats its own step size.
+				return parseFloat(decodedString);
 			case 'Json':
 				return JSON.parse(decodedString);
 			case 'Time':
